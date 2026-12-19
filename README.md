@@ -61,6 +61,15 @@
 - 清洗回答时把官方 `.md-code-block` 改写成自己的 `.code-card`：只保留语言标签和完整代码（保留逐行高亮 token span），丢掉官方复制/下载按钮、装饰 SVG 等杂物，并补上代码卡片和 token 配色样式。
 - 用真实公开分享页的完整回答（3 个代码块、约 7000 字）跑了清洗+渲染校验：清洗后正文 7073 字符，3 个代码块全部变成 `.code-card` 且代码逐行完整；mock 的 `late-code` 回归用例模拟“停止按钮先消失、2.6 秒后代码才补进 `<pre>`”，确认侧边栏能等到完整代码再收尾。代码卡片在侧边栏里的实际效果见 [15-late-code.png](docs/screenshots/15-late-code.png)。
 
+### 0.4.2 修复：后台继续渲染，且不再自动跳转标签页
+
+0.4.1 的 8 秒看门狗会把 DeepSeek 后台标签页切到前台，虽然答案能出来，但会把你正在看的页面/答题界面替换掉，体验不好。0.4.2 移除自动切换标签页逻辑，改用 Chrome 调试协议的焦点模拟让后台标签页继续渲染：
+
+- **CDP 后台焦点模拟**：`background.js` 在发送前通过 `chrome.debugger.attach` 附加到专用 DeepSeek 标签页，发送 `Page.setWebLifecycleState {state:"active"}` 与 `Emulation.setFocusEmulationEnabled {enabled:true}`。浏览器会继续为该后台标签页调度渲染、rAF 和定时器，但 `tab.active` 始终是 `false`，用户的当前标签页/侧边栏界面不会变化。回答完成、出错或停止后自动 `detach` 并关闭焦点模拟。
+- **保留可见性 shim**：`src/content/page-visibility.js`（MAIN world、document_start）继续让页面认为自己可见，并在真实隐藏时为 rAF/rIC 提供定时器回退，作为双保险。
+- 新增 `debugger` 权限；调试提示条只出现在隐藏的 DeepSeek 工作标签页上，用户当前页面不受影响。首次安装/更新后 Edge 可能提示扩展新增调试权限，点接受/重新加载即可。
+- 回归用例 `delayed-stream`：发送后前 9.5 秒页面不更新 DOM，验证 `chrome.debugger` 已附加到非 active 的 worker 标签页、用户当前 active 标签页全程不变、shim 存在、回答正常完成、完成后调试器已分离。主流程 59/59、截图 21/21。
+
 ### 0.4.0：品牌更名为 DS解题
 
 - 产品名、扩展名、侧边栏标题、空状态文案、设置/帮助说明、扩展图标全部从旧品牌改为 **DS解题**：新 Logo 为蓝紫渐变圆角方块 + 白色 `DS` 字母 + 橙色星芒，首页标题改为“有题，就问 DS”。
@@ -110,7 +119,7 @@
 
 要求：较新的 Microsoft Edge 或 Google Chrome（Chromium ≥ 116，Side Panel API；在 Edge 159 实测）。首次使用需要一个能正常登录 DeepSeek 网页版的网络环境。
 
-1. 解压 [ds-jieti-0.4.0.zip](dist/ds-jieti-0.4.0.zip)。
+1. 解压 [ds-jieti-0.4.2.zip](dist/ds-jieti-0.4.2.zip)。
 2. 打开 `edge://extensions/`（Chrome 为 `chrome://extensions/`），开启“开发者模式”。
 3. 点“加载解压缩的扩展”，选择解压后的文件夹（里面有 `manifest.json`）。
 4. 在扩展页固定「DS解题」图标，点图标打开右侧侧边栏。直接使用本仓库时选择 [extension](extension) 目录。
@@ -185,7 +194,7 @@ background.bridge.ask{text, image} → DeepSeek 后台标签页 content/deepseek
 当前环境没有可用的 DeepSeek 登录账号，所以**真实账号下的逐题自动作答、以及真实登录后截图上传的线上链路未在本机实测**。已完成的验证：
 
 1. **生产扩展 + 真实官网**：未改动的 `extension/` 在隔离的未登录 Edge 里访问真实 `chat.deepseek.com`，官方跳转 `/sign_in`，侧边栏正确显示“需要先登录 DeepSeek”卡片（截图 [10-real-login.png](docs/screenshots/10-real-login.png)）。`chrome.sidePanel` 配置为点击图标打开，实测加载成功。
-2. **主流程端到端 54/54 通过**（[tests/e2e.mjs](tests/e2e.mjs)）：新品牌/无广告空状态、旧营销节点清零、完整文字回传、深度思考、新对话重载、登录重试、繁忙错误、停止生成、历史恢复、XSS 清洗、新对话清空、帮助/设置弹窗；**0.3.1 的发送确认回归用例**（已经发出且正在思考，但输入框 UI 没清空 / 消息外壳类名变了 / 停止按钮没有无障碍名称时不再误报）；**0.3.2 的延迟代码渲染回归用例**（代码行在正文结束后 2.6 秒才补入 DOM，仍能等到完整代码并把 `.md-code-block` 转成干净代码卡片）；**0.3.3 的深度思考关闭回归用例**（官网默认开启、插件设置关闭时必须主动点掉页面开关，并正常返回回答）。
+2. **主流程端到端 59/59 通过**（[tests/e2e.mjs](tests/e2e.mjs)）：新品牌/无广告空状态、旧营销节点清零、完整文字回传、深度思考、新对话重载、登录重试、繁忙错误、停止生成、历史恢复、XSS 清洗、新对话清空、帮助/设置弹窗；**0.3.1 的发送确认回归用例**（已经发出且正在思考，但输入框 UI 没清空 / 消息外壳类名变了 / 停止按钮没有无障碍名称时不再误报）；**0.3.2 的延迟代码渲染回归用例**（代码行在正文结束后 2.6 秒才补入 DOM，仍能等到完整代码并把 `.md-code-block` 转成干净代码卡片）；**0.3.3 的深度思考关闭回归用例**（官网默认开启、插件设置关闭时必须主动点掉页面开关，并正常返回回答）；**0.4.2 的后台持续渲染回归用例**（9.5 秒无 DOM 进度时 chrome.debugger 焦点模拟附加到非 active 的 DeepSeek 标签页、用户当前标签页全程不变、完成后调试器分离）。
    - 另：用真实公开分享页的完整回答 HTML 单独做了渲染校验，3 个代码块均完整保留、正文长度无丢失（`tests/test-code-render.mjs`）。
 3. **截图专项端到端 21/21 通过**（[tests/e2e-screenshot.mjs](tests/e2e-screenshot.mjs)），全部在真实 Edge + 临时改造的 mock 环境里跑通：
    - 一个普通题目网页作为 active tab，侧边栏扩展页作为 inactive tab（模拟真实 side panel 的“后台 UI + 活跃网页”关系）；`chrome.tabs.query({active:true,currentWindow:true})` 正确拿到题目网页；
@@ -203,7 +212,7 @@ background.bridge.ask{text, image} → DeepSeek 后台标签页 content/deepseek
 
 ```powershell
 npm install
-npm test                     # 主流程 54 项 + 截图专项 21 项，共 75 项
+npm test                     # 主流程 59 项 + 截图专项 21 项，共 80 项
 npm run test:core            # 仅主流程
 npm run test:screenshot      # 仅截图专项（会在 tests/screenshots 生成 20~24 号截图）
 npm run test:real-login      # 真实官网登录跳转检查（联网）
@@ -217,23 +226,24 @@ npm run test:real-login      # 真实官网登录跳转检查（联网）
 
 ```powershell
 npm run package
-# 生成 dist/ds-jieti-0.4.0.zip
+# 生成 dist/ds-jieti-0.4.2.zip
 ```
 
 ```text
-extension/                    可直接加载的 MV3 扩展（version 0.4.0）
+extension/                    可直接加载的 MV3 扩展（version 0.4.2）
   manifest.json               name: DS解题；host_permissions 含 chat.deepseek.com 与 <all_urls>
   icons/                      16/32/48/128 DS 字母星芒图标
   src/
-    background.js             标签页/消息桥 + 截图会话与 captureVisibleTab
+    background.js             标签页/消息桥 + 截图会话 + chrome.debugger 后台焦点模拟
     content/deepseek.js       DeepSeek DOM 适配：填题、深度思考、截图上传、流式采集
+    content/page-visibility.js MAIN world 可见性 shim + 后台 rAF/rIC 回退
     content/selection.js      按需注入的 closed Shadow DOM 全屏框选层
     sidepanel.html            无广告界面 + 截图按钮 + 本地图片选择器
     sidepanel.css             样式与动画
     sidepanel.js              状态机、HTML 清洗、KaTeX、裁剪、历史、设置
     vendor/katex/             KaTeX CSS 与字体
 tests/
-  e2e.mjs                     54 项主流程检查
+  e2e.mjs                     59 项主流程检查
   e2e-screenshot.mjs          21 项截图/本地图片专项检查
   mock-page.mjs               对齐 DeepSeek DOM 的 mock 页（含文件 input 与上传中状态；normal/login/error/slow/xss）
   real-login-check.mjs        生产扩展访问真实官网的登录跳转检查

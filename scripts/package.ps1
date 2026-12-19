@@ -1,5 +1,5 @@
 param(
-  [string]$Output = "dist\ds-jieti-0.4.0.zip"
+  [string]$Output = "dist\ds-jieti-0.4.2.zip"
 )
 
 $ErrorActionPreference = "Stop"

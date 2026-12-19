@@ -1,14 +1,15 @@
 {
   "manifest_version": 3,
   "name": "DS解题",
-  "version": "0.4.0",
+  "version": "0.4.2",
   "description": "无广告的 DeepSeek 网页版解题侧边栏：输入文字或框选网页截图，自动驱动浏览器里已登录的 DeepSeek 网页版并把答案实时接回。",
   "minimum_chrome_version": "116",
   "permissions": [
     "sidePanel",
     "storage",
     "tabs",
-    "scripting"
+    "scripting",
+    "debugger"
   ],
   "host_permissions": [
     "https://chat.deepseek.com/*",
@@ -45,6 +46,17 @@
         "src/content/deepseek.js"
       ],
       "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://chat.deepseek.com/*"
+      ],
+      "js": [
+        "src/content/page-visibility.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
       "all_frames": false
     }
   ]

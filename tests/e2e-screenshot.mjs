@@ -31,7 +31,7 @@ fs.cpSync(EXT, TEST_EXT, { recursive: true });
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
   manifest.name += ' [E2E-Screenshot]';
   manifest.host_permissions.push(ROOT_URL + '*');
-  manifest.content_scripts[0].matches.push(ROOT_URL + '*');
+  for (const contentScript of manifest.content_scripts) contentScript.matches.push(ROOT_URL + '*');
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
   const bgPath = path.join(TEST_EXT, 'src', 'background.js');
   let bg = fs.readFileSync(bgPath, 'utf-8');

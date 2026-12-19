@@ -376,6 +376,31 @@
       "name": "official page 深度思考 toggle was actively turned OFF when page started with it ON",
       "pass": true,
       "detail": ""
+    },
+    {
+      "name": "before the stalled ask, the active tab is not the DeepSeek worker",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "debugger focus emulation attaches to the background tab while the user tab stays active",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "MAIN-world visibility shim is installed before page scripts",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "answer completes with the background tab never becoming active",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "user tab stays active through completion and the debugger detaches cleanly",
+      "pass": true,
+      "detail": ""
     }
   ],
   "problems": []

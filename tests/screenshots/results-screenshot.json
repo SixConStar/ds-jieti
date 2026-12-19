@@ -58,7 +58,7 @@
     {
       "name": "cropped screenshot was inserted into DeepSeek page file input",
       "pass": true,
-      "detail": "{\"uploading\":false,\"attachmentsLeft\":0,\"lastAttachments\":\"1\",\"lastNames\":\"ds-1797654634270.png\",\"userImages\":1,\"userText\":\"请解答图片中的题目，给出清晰的解题步骤和最终答案。\",\"stopLabel\":\"发送消息\"}"
+      "detail": "{\"uploading\":false,\"attachmentsLeft\":0,\"lastAttachments\":\"1\",\"lastNames\":\"ds-1797656040577.png\",\"userImages\":1,\"userText\":\"请解答图片中的题目，给出清晰的解题步骤和最终答案。\",\"stopLabel\":\"发送消息\"}"
     },
     {
       "name": "DeepSeek user message contains the uploaded image and default prompt",

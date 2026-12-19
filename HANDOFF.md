@@ -1,18 +1,18 @@
 # DS解题 · 上下文交接（版本二开发前）
 
 > 新对话开场可直接说：  
-> “继续开发 `C:\Users\Lyy15\Desktop\1` 里的「DS解题」。先读 `HANDOFF.md` 和 `README.md`。当前 0.4.0 已更名为 DS解题，用户满意，不要回退既有功能。版本二准备做：……（写你的需求）。”
+> “继续开发 `C:\Users\Lyy15\Desktop\1` 里的「DS解题」。先读 `HANDOFF.md` 和 `README.md`。当前 0.4.2（DS解题品牌；已用 CDP 焦点模拟修后台标签页持续渲染，不再自动跳标签页），不要回退既有功能。版本二准备做：……（写你的需求）。”
 
 ## 1. 项目现状
 
 - 产品名：**DS解题**；扩展显示名：**DS解题**（0.4.0 起由旧品牌更名而来，旧品牌全部清理）。
 - 形态：Chromium Manifest V3 侧边栏扩展，适用于 Edge / Chrome（Side Panel API）。Edge 159 实测。
 - 核心路线：**不走 API、不填 Key**。用浏览器里已登录的 DeepSeek 网页版（`chat.deepseek.com`）当后端，浏览器自动化完成提问并流式回传；网页版免费额度、排队、风控由 DeepSeek 官方决定。
-- 当前版本：**0.4.0**（品牌/文件重命名版，功能等同于 0.3.3 的全部修复）。
+- 当前版本：**0.4.2**（DS解题品牌 + 后台标签页 CDP 焦点模拟持续渲染、不切标签页；含 0.3.1/0.3.2/0.3.3/0.4.0 全部修复）。
 - 工作目录：`C:\Users\Lyy15\Desktop\1`
 - 源码目录：`extension/`
-- 当前安装包：`dist/ds-jieti-0.4.0.zip`
-- 当前解压好的加载目录：`dist/ds-jieti-0.4.0/`；Edge 扩展卡片版本应为 0.4.0。
+- 当前安装包：`dist/ds-jieti-0.4.2.zip`
+- 当前解压好的加载目录：`dist/ds-jieti-0.4.0/`（目录名保留以兼容 Edge 已加载路径，内容已原地同步为 0.4.2）；Edge 扩展卡片版本应为 0.4.2。
 - 旧的 0.3.x 目录/zip 已清理（若个别旧 zip 仍被进程占用，可稍后手动删除，不影响新版本）。
 
 ## 2. 用户偏好与硬约束（务必保持）
@@ -30,12 +30,13 @@
 
 ```text
 extension/
-  manifest.json                 MV3；权限 sidePanel, storage, tabs, scripting；
+  manifest.json                 MV3；权限 sidePanel, storage, tabs, scripting, debugger；
                                 host_permissions: https://chat.deepseek.com/* + <all_urls>（截图选区所需）
   icons/icon{16,32,48,128}.png  DS 字母星芒图标
   src/
     background.js               后台标签页管理、消息桥、截图会话管理
     content/deepseek.js         仅注入 chat.deepseek.com：DOM 自动化 + 图片上传 + 回答采集
+    content/page-visibility.js  仅 chat.deepseek.com、MAIN world、document_start：可见性 shim + rAF/rIC 回退
     content/selection.js        点截图时按需注入当前标签页的 closed Shadow DOM 框选遮罩
     sidepanel.html              无广告 UI
     sidepanel.css               样式
@@ -91,6 +92,12 @@ HANDOFF.md                      本文件
   - 收尾前再 `extractAssistant()` 取最新 DOM。 
 - **代码块**：真实结构 `.md-code-block` > `.md-code-block-banner-wrap` > `.md-code-block-banner`（语言标签 + `role=button.ds-button` 复制/下载 + 装饰 SVG）+ `<pre>`。`<pre>` 里是逐行 `<span>` + 换行文本节点 + 内层 `span.token.*`，且由高亮调度器在主文本停止后**异步补全**（纯 React fallback 的 pre 可能一开始为空/只有首行）。`sidepanel.js` 的 `sanitizeAnswerHtml` 现在会把 `.md-code-block` 改写成：
   `div.code-card > div.code-head > span.code-lang（语言标签） + pre > code（保留 token span innerHTML）`，丢弃官方按钮/SVG 外壳；CSS 有 `.code-card/.code-head/.code-lang/.token.*` 配色。不要改回直接塞官方外壳。
+- 后台标签页持续渲染（0.4.2，取代 0.4.1 的切标签页看门狗）：
+  - `page-visibility.js` 在 document_start 覆盖 MAIN world 的 `Document.prototype.hidden/visibilityState`（页面自认为 visible），并在标签页真实隐藏时给 `requestAnimationFrame` / `requestIdleCallback` 安装 setTimeout 回退；真实可见性保存在 `__DS_VISIBILITY_SHIM__.reallyHidden()`。页面可见时仍走原生 rAF。
+  - `background.js` 在每轮 `runAsk` 发送前调用 `ensureBackgroundRender(tab.id)`：`chrome.debugger.attach({tabId}, '1.3')` → `Page.setWebLifecycleState {state:'active'}` → `Emulation.setFocusEmulationEnabled {enabled:true}`。浏览器继续为这个非 active 的后台标签页调度渲染/rAF/定时器，但 `chrome.tabs` 的 active 标签页完全不变；用户界面不会被切走。`debuggedTabs` 记录本扩展附加的 tab，`chrome.debugger.onDetach` 与 `tabs.onRemoved` 清理。
+  - 回答 done/error/stopped 时 `clearActiveJob` → `releaseBackgroundRender(tabId)`：先发 `Emulation.setFocusEmulationEnabled {enabled:false}` 再 `chrome.debugger.detach`。若 attach 被 DevTools/其他调试器占用，`ensureBackgroundRender` 返回 false 并继续用 shim；不自动切标签页。
+  - 权限新增 `"debugger"`；调试提示条只出现在隐藏 worker 标签页，用户当前页面不受影响；首次更新需在 Edge 重新加载扩展并接受新增权限。
+  - 回归：`tests/mock-page.mjs` 的 `delayed-stream` 模式发送后前 9.5 秒不产出思考/回答 DOM；E2E 验证 shim 注入、`chrome.debugger.getTargets()` 中 worker URL 的 target.attached=true 且 worker tab.active=false、用户原 active tab 全程不变、回答完成、完成后调试器分离。主流程 59/59。
 - 常见错误文案列表见 `content/deepseek.js` 的 `KNOWN_ERRORS` / `UPLOAD_ERROR_PHRASES`。
 
 ## 6. 侧边栏 UI / JS 要点
@@ -128,8 +135,9 @@ HANDOFF.md                      本文件
 | 0.3.2 | 代码块只显示 `#include`/半截，复制下载图标堆叠 | 代码静默阈值延长（带停止信号 4.8s / 无 6.2s；普通 2.6/4.5）；收尾前重新提取；`.md-code-block`→`.code-card`。E2E `late-code` 模式；`tests/test-code-render.mjs` 真实分享页校验（3 个代码块、正文约 7073 字符） |
 | 0.3.3 | 插件关闭深度思考，官网仍开启 | `ensureThinkingEnabled(shouldEnable)` 改为双向主动对齐，读 `aria-pressed` + `--selected`，点击后等待复查；不再只在开启时处理。E2E `thinking-default-on` 模式 |
 | 0.4.0 | 用户要求更名为 DS解题，UI/文件名全部改 | 新品牌 DS解题、新 DS 星芒 Logo、空状态“有题，就问 DS”；package/release 改 `ds-jieti`，zip `ds-jieti-0.4.0.zip`，安装目录 `dist/ds-jieti-0.4.0/`；selection id 改 `ds-selection-host`，截图文件名前缀 `ds-*.png`；测试与文档同步。功能逻辑不变 |
+| 0.4.2 | 后台标签页不渲染时 0.4.1 看门狗会直接切到 DeepSeek 网页，把用户正在看的页面替换掉 | 移除自动切标签页/看门狗；`ensureBackgroundRender` 用 chrome.debugger + `Page.setWebLifecycleState active` + `Emulation.setFocusEmulationEnabled` 让后台标签页持续渲染，结束时 detach；保留 MAIN-world shim。E2E `delayed-stream`，主流程 59/59、截图 21/21，共 80 项 |
 
-主流程测试 54/54、截图专项 21/21，共 75/75。
+主流程测试 59/59、截图专项 21/21，共 80/80。
 
 ## 9. 测试系统（版本二修改后必须同步维护）
 
@@ -137,9 +145,9 @@ HANDOFF.md                      本文件
 - `npm run test:core` 只跑主流程；`npm run test:screenshot` 只跑截图；`npm run test:real-login` 跑未登录真实官网跳转检查；`npm run package` 打 zip。
 - 环境：Node 20+、已安装 Edge（默认 `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`，可 `EDGE_PATH` 覆盖）。`playwright-core` + `katex` 在 devDependencies/dependencies（见 package.json）。
 - Playwright 的 `context.route` 拦不到扩展后台 `chrome.tabs.create` 的主文档请求，所以两个 E2E 都临时复制扩展到 `.pw-test-extension*`，只替换 `background.js` 的 `DS_ROOT` 为本地 mock `http://127.0.0.1:8787/`（主流程）/`8788/`（截图），把本地地址加入 manifest 权限；其余代码一致。E2E 结束清理临时目录（若调试中断可手动删 `.pw-*`）。
-- `tests/mock-page.mjs` 模式：`normal`、`login`、`error`、`slow`、`xss`、`quirky`（不 `.ds-message`、不清输入框、无停止无障碍名）、`late-code`（2.6s 后补代码行）、`thinking-default-on`（默认开启深度思考）。mock 文件输入在 `.composer` 内 `#uploadInput[multiple]`，change 后显示“上传中...”420ms，提交用户消息带 `.mock-user-files img` 并记录 `#messages.dataset.lastAttachments/lastAttachmentNames`。
+- `tests/mock-page.mjs` 模式：`normal`、`login`、`error`、`slow`、`xss`、`quirky`（不 `.ds-message`、不清输入框、无停止无障碍名）、`late-code`（2.6s 后补代码行）、`thinking-default-on`（默认开启深度思考）、`delayed-stream`（9.5s 后才产出思考/回答 DOM，用于后台渲染回归）。mock 文件输入在 `.composer` 内 `#uploadInput[multiple]`，change 后显示“上传中...”420ms，提交用户消息带 `.mock-user-files img` 并记录 `#messages.dataset.lastAttachments/lastAttachmentNames`。
 - 截图 E2E：在真实 Edge 中打开普通题目页（active tab）+ 侧边栏扩展页（inactive tab，模拟 side panel 关系）。`chrome.tabs.captureVisibleTab` 真实执行；选蓝卡区域 330×240 → 裁后图片 330×240，取像素 RGB(37,99,235) 与页面一致（验证遮罩没有进图、坐标对齐）；worker mock 收到 `ds-*.png`/`sample-local-question.png` 文件。Escape 取消/微小拖动测试都在内。
-- 真实官网检查只覆盖未登录跳 `/sign_in` 并显示登录卡片；**真实 DeepSeek 登录账号下的端到端行为没有自动化实测**（用户已经在实际使用并反馈了三轮 bug，均已按真实 DOM 原因修复）。版本二若改 DeepSeek 交互，务必保持上述防御逻辑，并优先让用户实测验证。
+- 真实官网检查只覆盖未登录跳 `/sign_in` 并显示登录卡片；**真实 DeepSeek 登录账号下的端到端行为没有自动化实测**（用户已经在实际使用并反馈了五轮 bug，均已按真实 DOM/浏览器行为原因修复）。版本二若改 DeepSeek 交互，务必保持上述防御逻辑，并优先让用户实测验证。
 - 如果新增自动化：每次测试启动独立 profile，结束后清理 `.pw-profile-*`；不要拿用户真实 Edge profile。
 
 ## 10. 常见坑 / 修改注意
@@ -173,10 +181,10 @@ npm test                    # 54 + 21 = 75 项；约 1~2 分钟
 npm run test:core           # 54 项主流程
 npm run test:screenshot     # 21 项截图/本地图片
 npm run test:real-login     # 真实官网未登录跳转（联网，约 10s）
-npm run package             # dist/ds-jieti-0.4.0.zip
+npm run package             # dist/ds-jieti-0.4.2.zip
 node tests/test-code-render.mjs   # 真实分享页 HTML 的代码块清洗/渲染校验（写日志到 stdout）
 ```
 
-关键交付物：`extension/`、`dist/ds-jieti-0.4.0.zip`、`dist/ds-jieti-0.4.0/`、`README.md`、`docs/ui-comparison.png`、`docs/screenshots/`（含 15-late-code.png、21-selection-overlay.png、23-screenshot-answer.png 等）。
+关键交付物：`extension/`、`dist/ds-jieti-0.4.2.zip`、`dist/ds-jieti-0.4.0/`（内容 0.4.2）、`README.md`、`docs/ui-comparison.png`、`docs/screenshots/`（含 15-late-code.png、21-selection-overlay.png、23-screenshot-answer.png 等）。
 
-最后更新：2026-12-19，版本 0.4.0（更名为 DS解题，无广告 UI + 新 Logo），功能逻辑与 0.3.3 一致；可继续版本二。
+最后更新：2026-12-19，版本 0.4.2（DS解题 + 后台 CDP 焦点模拟持续渲染，不切标签页）。

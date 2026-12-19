@@ -5,7 +5,7 @@ node_modules/
 
 # 本地打包/安装副本：只保留 README 里链接的当前发布 zip
 dist/*
-!dist/ds-jieti-0.4.0.zip
+!dist/ds-jieti-0.4.2.zip
 
 # 调研素材（含 DeepSeek 线上 bundle / 第三方页面 HTML，不放进公开仓库）
 reference/

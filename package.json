@@ -1,6 +1,6 @@
 {
   "name": "ds-jieti",
-  "version": "0.4.0",
+  "version": "0.4.2",
   "private": true,
   "description": "DS解题：无广告的 DeepSeek 网页版解题侧边栏，支持文字、网页框选截图与本地图片提问，不调用 API。",
   "directories": {

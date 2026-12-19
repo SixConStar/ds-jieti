@@ -6,9 +6,12 @@ const TAB_KEY = 'workerTabId';
 const AUTH_PATHS = ['/sign_in', '/sign_up', '/login', '/forgot_password', '/mobile_verification'];
 const CONTENT_FILE = 'src/content/deepseek.js';
 const SELECTION_FILE = 'src/content/selection.js';
+const DEBUGGER_PROTOCOL_VERSION = '1.3';
 
 /** @type {{jobId:string,text:string,image?:{dataUrl:string,name?:string}|null,options:object,tabId:number|null,cancelled:boolean,startedAt:number}|null} */
 let activeJob = null;
+/** 本扩展通过 chrome.debugger 附加的 worker 标签页。 */
+const debuggedTabs = new Set();
 
 /** @type {{id:string,tabId:number,windowId:number,startedAt:number,timer:ReturnType<typeof setTimeout>|null}|null} */
 let captureSession = null;
@@ -41,7 +44,71 @@ async function sendUi(jobId, event) {
 }
 
 function clearActiveJob(jobId) {
-  if (activeJob && activeJob.jobId === jobId) activeJob = null;
+  if (activeJob && activeJob.jobId === jobId) {
+    const tabId = activeJob.tabId;
+    activeJob = null;
+    releaseBackgroundRender(tabId);
+  }
+}
+
+// 后台标签页不改变 active 状态，只通过 CDP 的“焦点模拟 + active 生命周期”让浏览器
+// 继续为该标签页调度渲染、rAF 和定时器；用户的当前标签页/界面始终不被切走。
+async function ensureBackgroundRender(tabId) {
+  if (tabId == null || !chrome.debugger) return false;
+  let newlyAttached = false;
+  if (!debuggedTabs.has(tabId)) {
+    try {
+      await chrome.debugger.attach({ tabId }, DEBUGGER_PROTOCOL_VERSION);
+      debuggedTabs.add(tabId);
+      newlyAttached = true;
+    } catch (err) {
+      const text = String(err?.message || err || '');
+      // Service Worker 重启后会丢失内存里的 debuggedTabs，但附加可能仍在；
+      // 只有“已经附加”这类错误才继续尝试发送命令。
+      if (!/already attached|already being debugged|another debugger/i.test(text)) return false;
+    }
+  }
+  try {
+    try {
+      await chrome.debugger.sendCommand({ tabId }, 'Page.setWebLifecycleState', { state: 'active' });
+    } catch {
+      // 某些旧版本没有该命令，下面还有焦点模拟。
+    }
+    await chrome.debugger.sendCommand({ tabId }, 'Emulation.setFocusEmulationEnabled', { enabled: true });
+    debuggedTabs.add(tabId);
+    return true;
+  } catch {
+    if (newlyAttached) {
+      debuggedTabs.delete(tabId);
+      try {
+        await chrome.debugger.detach({ tabId });
+      } catch {
+        // ignore
+      }
+    }
+    return false;
+  }
+}
+
+async function releaseBackgroundRender(tabId) {
+  if (tabId == null || !debuggedTabs.has(tabId)) return;
+  debuggedTabs.delete(tabId);
+  try {
+    await chrome.debugger.sendCommand({ tabId }, 'Emulation.setFocusEmulationEnabled', { enabled: false });
+  } catch {
+    // ignore
+  }
+  try {
+    await chrome.debugger.detach({ tabId });
+  } catch {
+    // 标签页或调试会话已经关闭。
+  }
+}
+
+if (chrome.debugger?.onDetach) {
+  chrome.debugger.onDetach.addListener((source) => {
+    if (source?.tabId !== undefined) debuggedTabs.delete(source.tabId);
+  });
 }
 
 async function failJob(jobId, code, message, hint = '') {
@@ -282,6 +349,9 @@ async function runAsk(job) {
       await finishCancelled();
       return;
     }
+    // 让浏览器继续渲染这个后台 DeepSeek 标签页（不改变当前 active 标签页）。
+    const renderFocusReady = await ensureBackgroundRender(tab.id);
+    if (!renderFocusReady) console.warn('DS解题：后台渲染加速未能启用，将继续使用可见性 shim 尝试渲染。');
     await sendUi(jobId, { type: 'status', stage: 'typing', text: '正在把题目填入 DeepSeek…' });
 
     let accepted;
@@ -660,6 +730,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 chrome.tabs.onRemoved.addListener(async (tabId) => {
+  debuggedTabs.delete(tabId);
   const saved = await getSavedTabId();
   if (saved === tabId) {
     await forgetTabId(tabId);

@@ -27,7 +27,7 @@ fs.cpSync(EXT, TEST_EXT, { recursive: true });
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
   manifest.name += ' [E2E]';
   manifest.host_permissions.push(ROOT_URL + '*');
-  manifest.content_scripts[0].matches.push(ROOT_URL + '*');
+  for (const contentScript of manifest.content_scripts) contentScript.matches.push(ROOT_URL + '*');
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
   const bgPath = path.join(TEST_EXT, 'src', 'background.js');
   let bg = fs.readFileSync(bgPath, 'utf-8');
@@ -579,6 +579,83 @@ const offToggle = await offWorker.evaluate(() => ({
 console.log('THINKING-OFF REGRESSION:', JSON.stringify({ cls: offState.cls, toggle: offToggle }));
 check('answer still completes with plugin thinking setting off', offState.cls.includes('is-done') && offState.answerText.includes('x₁ = 2') && offToggle.finished === '1');
 check('official page 深度思考 toggle was actively turned OFF when page started with it ON', offToggle.pressed === 'false' && offToggle.selectedClass === false && offToggle.text.includes('深度思考'));
+
+// ---------------------------------------------------------------------------
+// 14. Regression: hidden/background DeepSeek tab must keep rendering without switching tabs.
+//     - MAIN-world visibility shim must be present at document_start.
+//     - CDP focus emulation (chrome.debugger) must attach to the inactive worker tab and keep
+//       the user's active tab untouched; debugger detaches when the answer finishes.
+//     - The mock delays all thinking/answer DOM for 9.5s so no progress events arrive early.
+// ---------------------------------------------------------------------------
+runtime.mode = 'delayed-stream';
+const beforeActive = await panel.evaluate(async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return { id: tab?.id ?? null, url: tab?.url ?? '' };
+});
+check('before the stalled ask, the active tab is not the DeepSeek worker', !String(beforeActive.url).startsWith('http://127.0.0.1:8787/'));
+await submitQuestion('后台渲染焦点模拟回归：1+1 等于几？');
+await panel.waitForFunction(
+  async () => {
+    const targets = await chrome.debugger.getTargets();
+    return targets.some((target) => target.attached && String(target.url).startsWith('http://127.0.0.1:8787/'));
+  },
+  null,
+  { timeout: 6000 }
+);
+const duringFocus = await panel.evaluate(async () => {
+  const active = await chrome.tabs.query({ active: true, currentWindow: true });
+  const all = await chrome.tabs.query({});
+  const worker = all.find((tab) => String(tab.url).startsWith('http://127.0.0.1:8787/'));
+  const targets = await chrome.debugger.getTargets();
+  return {
+    activeId: active[0]?.id ?? null,
+    workerActive: worker?.active ?? null,
+    workerId: worker?.id ?? null,
+    attached: targets.filter((target) => target.attached).map((target) => target.url || ''),
+  };
+});
+console.log('BACKGROUND FOCUS EMULATION:', JSON.stringify(duringFocus));
+check(
+  'debugger focus emulation attaches to the background tab while the user tab stays active',
+  duringFocus.workerActive === false && duringFocus.activeId === beforeActive.id && duringFocus.attached.some((url) => url.startsWith('http://127.0.0.1:8787/'))
+);
+const stalledWorker = await getWorkerPage();
+const shimInfo = await stalledWorker.evaluate(() => ({
+  hasShim: Boolean(window.__DS_VISIBILITY_SHIM__),
+  visibility: document.visibilityState,
+  hidden: document.hidden,
+  nativeVisibilityState: window.__DS_VISIBILITY_SHIM__?.reallyHidden?.() ?? null,
+}));
+console.log('STALLED RENDER SHIM:', JSON.stringify(shimInfo));
+check('MAIN-world visibility shim is installed before page scripts', shimInfo.hasShim && shimInfo.visibility === 'visible' && shimInfo.hidden === false);
+await panel.waitForFunction(
+  () => {
+    const last = [...document.querySelectorAll('.msg.assistant')].at(-1);
+    return Boolean(last && (last.classList.contains('is-done') || last.classList.contains('is-error')));
+  },
+  null,
+  { timeout: 35000 }
+);
+const delayedState = await lastAssistantState();
+check('answer completes with the background tab never becoming active', delayedState.cls.includes('is-done') && delayedState.answerText.includes('x₁ = 2'));
+await panel.waitForFunction(
+  async () => {
+    const targets = await chrome.debugger.getTargets();
+    return !targets.some((target) => target.attached && String(target.url).startsWith('http://127.0.0.1:8787/'));
+  },
+  null,
+  { timeout: 6000 }
+);
+const afterState = await panel.evaluate(async () => {
+  const active = await chrome.tabs.query({ active: true, currentWindow: true });
+  const all = await chrome.tabs.query({});
+  const worker = all.find((tab) => String(tab.url).startsWith('http://127.0.0.1:8787/'));
+  return { activeId: active[0]?.id ?? null, workerActive: worker?.active ?? null };
+});
+check(
+  'user tab stays active through completion and the debugger detaches cleanly',
+  afterState.activeId === beforeActive.id && afterState.workerActive === false
+);
 
 // ---------------------------------------------------------------------------
 // Report

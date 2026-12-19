@@ -344,6 +344,19 @@ export function renderMockPage(mode = 'normal') {
           }, 320);
           return;
         }
+        if (MODE === 'delayed-stream') {
+          // 回归模式：模拟“后台标签页暂停渲染”，发送后 9.5 秒内页面完全不产出思考/回答 DOM。
+          // 旧逻辑下侧边栏会一直等待；0.4.1 的看门狗应临时激活 DeepSeek 标签页，完成后切回原标签页。
+          later(() => {
+            if (!generating) return;
+            const main = addAnswerShell();
+            main.insertAdjacentHTML('beforeend', FRAGMENTS.join(''));
+            later(() => {
+              if (generating) finishGeneration();
+            }, 300);
+          }, 9500);
+          return;
+        }
         // 正常模式：先出现思考态，再流式输出正文。
         later(() => {
           if (!generating) return;

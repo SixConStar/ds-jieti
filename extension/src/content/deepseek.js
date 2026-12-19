@@ -11,7 +11,7 @@
   if (window.__DEEPSEEK_WEB_BRIDGE__) return;
   window.__DEEPSEEK_WEB_BRIDGE__ = true;
 
-  const VERSION = '0.4.0';
+  const VERSION = '0.4.2';
   const BOOT_ID =
     (globalThis.crypto && crypto.randomUUID && crypto.randomUUID()) ||
     'boot-' + Date.now() + '-' + Math.random().toString(36).slice(2);
