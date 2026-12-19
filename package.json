@@ -1,0 +1,29 @@
+{
+  "name": "ds-jieti",
+  "version": "0.4.0",
+  "private": true,
+  "description": "DS解题：无广告的 DeepSeek 网页版解题侧边栏，支持文字、网页框选截图与本地图片提问，不调用 API。",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node tests/e2e.mjs && node tests/e2e-screenshot.mjs",
+    "test:core": "node tests/e2e.mjs",
+    "test:screenshot": "node tests/e2e-screenshot.mjs",
+    "test:real-login": "node tests/real-login-check.mjs",
+    "package": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1"
+  },
+  "keywords": [
+    "browser-extension",
+    "deepseek",
+    "chrome-extension",
+    "manifest-v3"
+  ],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "dependencies": {
+    "katex": "^0.16.22",
+    "playwright": "^1.66.1"
+  }
+}

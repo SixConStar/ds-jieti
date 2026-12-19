@@ -1,0 +1,110 @@
+{
+  "results": [
+    {
+      "name": "question page is the active tab",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "panel initially shows the empty state before screenshot flow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "screenshot button is primary and enabled",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "screenshot capture disables screenshot/send controls while selecting",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "screenshot button shows 框选中… while waiting for selection",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "selection overlay is removed before capture",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "cropped screenshot appears in the user bubble",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "user bubble uses the default image prompt",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "cropped image has the selected region aspect ratio",
+      "pass": true,
+      "detail": "crop 330x240, ratio 1.375, expected 1.375"
+    },
+    {
+      "name": "cropped image was downscaled only within sensible bounds",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "cropped screenshot has no overlay dimming and aligns to the selected page pixels",
+      "pass": true,
+      "detail": "{\"r\":37,\"g\":99,\"b\":235,\"a\":255,\"sx\":271,\"sy\":202}"
+    },
+    {
+      "name": "cropped screenshot was inserted into DeepSeek page file input",
+      "pass": true,
+      "detail": "{\"uploading\":false,\"attachmentsLeft\":0,\"lastAttachments\":\"1\",\"lastNames\":\"ds-1797654634270.png\",\"userImages\":1,\"userText\":\"请解答图片中的题目，给出清晰的解题步骤和最终答案。\",\"stopLabel\":\"发送消息\"}"
+    },
+    {
+      "name": "DeepSeek user message contains the uploaded image and default prompt",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "upload reached the page before submit (no uploading flag left)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "answer streamed back into the panel after screenshot question",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "screenshot button returns to idle after sending",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Escape cancels the overlay and restores the screenshot button",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "cancelled screenshot created no messages",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "tiny accidental drag keeps the selection overlay open for retry",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local image attach shows a thumbnail and completes the answer",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local image was uploaded into DeepSeek page file input",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "problems": []
+}

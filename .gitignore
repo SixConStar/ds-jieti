@@ -1,0 +1,25 @@
+# 依赖与本地缓存
+node_modules/
+.npm-cache/
+.pw-*
+
+# 本地打包/安装副本：只保留 README 里链接的当前发布 zip
+dist/*
+!dist/ds-jieti-0.4.0.zip
+
+# 调研素材（含 DeepSeek 线上 bundle / 第三方页面 HTML，不放进公开仓库）
+reference/
+tests/share-code.html
+
+# 测试日志与临时文件
+tests/screenshots/*.log
+tests/test-code-render.log
+tests/qwen-*
+tests/ui-*-probe.png
+*.tmp
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

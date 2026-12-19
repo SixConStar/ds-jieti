@@ -1,0 +1,382 @@
+{
+  "metrics": {
+    "viewport": {
+      "w": 390,
+      "h": 1250
+    },
+    "contentWidth": 377,
+    "topbar": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 52
+    },
+    "brandLogo": {
+      "x": 6,
+      "y": 11,
+      "w": 30,
+      "h": 30
+    },
+    "brandTag": {
+      "x": 105,
+      "y": 17,
+      "w": 44,
+      "h": 18
+    },
+    "emptyState": {
+      "x": 0,
+      "y": 52,
+      "w": 377,
+      "h": 1006
+    },
+    "emptyTitle": {
+      "x": 119,
+      "y": 482,
+      "w": 139,
+      "h": 28
+    },
+    "toolbar": {
+      "x": 0,
+      "y": 1103,
+      "w": 377,
+      "h": 32
+    },
+    "thinkingPill": {
+      "x": 78,
+      "y": 1103,
+      "w": 139,
+      "h": 32
+    },
+    "newChatBtn": {
+      "x": 225,
+      "y": 1103,
+      "w": 77,
+      "h": 32
+    },
+    "helpToolBtn": {
+      "x": 339,
+      "y": 1103,
+      "w": 32,
+      "h": 32
+    },
+    "inputShell": {
+      "x": 6,
+      "y": 1145,
+      "w": 364,
+      "h": 91
+    },
+    "sendBtn": {
+      "x": 324,
+      "y": 1191,
+      "w": 34,
+      "h": 34
+    },
+    "attachBtn": {
+      "x": 22,
+      "y": 1192,
+      "w": 32,
+      "h": 32
+    },
+    "brandFont": {
+      "fontSize": "16.5px",
+      "lineHeight": "16.5px",
+      "color": "rgb(23, 21, 31)",
+      "borderColor": "rgb(23, 21, 31)",
+      "background": "none"
+    },
+    "brandTagStyle": {
+      "fontSize": "10px",
+      "lineHeight": "16px",
+      "color": "rgb(125, 112, 167)",
+      "borderColor": "rgb(232, 227, 246)",
+      "background": "none"
+    },
+    "emptyTitleStyle": {
+      "fontSize": "20px",
+      "lineHeight": "28px",
+      "color": "rgb(32, 29, 48)",
+      "borderColor": "rgb(32, 29, 48)",
+      "background": "none"
+    },
+    "promptStyle": {
+      "fontSize": "15px",
+      "lineHeight": "22px",
+      "color": "rgb(34, 34, 34)",
+      "borderColor": "rgb(34, 34, 34)",
+      "background": "none"
+    }
+  },
+  "results": [
+    {
+      "name": "initial UI is empty (no messages)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "initial send button disabled",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "new brand name is shown",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "empty-state welcome is visible and centered",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "all ad / old-plugin chrome removed from panel",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no VIP / 广告 / 原插件 copy remains in UI",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "thinking toggle defaults to on",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "typed send button becomes active",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "final assistant marked done",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "empty state hides once a conversation starts",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "final answer text includes result",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "final answer preserves headings/bold/code",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "KaTeX markup preserved and inline katex style kept",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "thinking summary surfaced",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "panel input cleared after send",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "DeepSeek web thinking toggle was turned on",
+      "pass": true,
+      "detail": "{\"pressed\":\"true\",\"text\":\"深度思考\",\"url\":\"http://127.0.0.1:8787/\"}"
+    },
+    {
+      "name": "question was submitted to the web page",
+      "pass": true,
+      "detail": "{\"userMessages\":1,\"finished\":\"1\",\"composer\":\"\",\"stopButton\":\"发送消息\"}"
+    },
+    {
+      "name": "final answer persisted to local history",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "second ask reloaded into a fresh DeepSeek conversation",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "second answer also completed in panel",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "login-required card shown",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "login card offers open/login + retry buttons",
+      "pass": true,
+      "detail": "[\"打开 DeepSeek 登录\",\"我已完成登录，重试\"]"
+    },
+    {
+      "name": "worker tab redirected to official sign-in URL",
+      "pass": true,
+      "detail": "http://127.0.0.1:8787/sign_in"
+    },
+    {
+      "name": "retry after login completes the answer",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "DeepSeek server-busy toast is detected and shown",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "error state clears busy flag and offers retry",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "stop ends the job and marks it stopped",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "partial answer is preserved after stop",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "worker mock page was actually stopped",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "usage modal available from toolbar and references the new brand",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "usage modal closes",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "深度思考 pill toggles off",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "深度思考 pill toggles back on",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "settings modal reflects connection status and new brand",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "settings modal closes",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "typing enables the send button",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "reopening restores finished conversation from local storage",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "sanitizer strips <script> from answer HTML",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "sanitizer strips img event handler and unsafe src",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "sanitizer strips javascript: links",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "sanitizer strips inline style outside KaTeX",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "sanitizer keeps safe inline style inside KaTeX",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no injected script ran inside the panel",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "新对话 clears messages and restores empty state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "新对话 removes saved local history",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "quirky DOM does not cause false “题目没有成功发出去”",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "quirky DOM answer still streams back correctly",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "quirky regression actually exercised the no-.ds-message / non-cleared-composer path",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "late-rendered code is awaited before finishing (not just #include/empty pre)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "answer still contains the surrounding text after the code block",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "DeepSeek .md-code-block is converted to a clean code card (no raw banner buttons/SVG junk)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "plugin setting shows 深度思考 已关闭 before asking",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "answer still completes with plugin thinking setting off",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "official page 深度思考 toggle was actively turned OFF when page started with it ON",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "problems": []
+}
